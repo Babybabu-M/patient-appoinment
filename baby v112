@@ -1,0 +1,355 @@
+import java.util.*;
+class Patient {
+    private int patientId;
+    private String name;
+    private int age;
+    private String phone;
+
+    public Patient(int patientId, String name, int age, String phone) {
+        this.patientId = patientId;
+        this.name = name;
+        this.age = age;
+        this.phone = phone;
+    }
+
+    public int getPatientId() {
+        return patientId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String toString() {
+        return "Patient ID: " + patientId + ", Name: " + name + ", Age: " + age + ", Phone: " + phone;
+    }
+}
+
+class Doctor {
+    private int doctorId;
+    private String name;
+    private String specialization;
+    private List<String> availableSlots = new ArrayList<>();
+
+    public Doctor(int doctorId, String name, String specialization) {
+        this.doctorId = doctorId;
+        this.name = name;
+        this.specialization = specialization;
+        availableSlots.add("10:00 AM");
+        availableSlots.add("11:00 AM");
+        availableSlots.add("02:00 PM");
+    }
+
+    public int getDoctorId() {
+        return doctorId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public List<String> getAvailableSlots() {
+        return availableSlots;
+    }
+
+    public boolean bookSlot(String slot) {
+        return availableSlots.remove(slot);
+    }
+
+    public String toString() {
+        return "Doctor ID: " + doctorId + ", Name: " + name + ", Specialization: " + specialization;
+    }
+}
+class Appointment {
+    private int appointmentId;
+    private Patient patient;
+    private Doctor doctor;
+    private String slot;
+    private boolean completed = false;
+
+    public Appointment(int appointmentId, Patient patient, Doctor doctor, String slot) {
+        this.appointmentId = appointmentId;
+        this.patient = patient;
+        this.doctor = doctor;
+        this.slot = slot;
+    }
+
+    public int getAppointmentId() {
+        return appointmentId;
+    }
+
+    public Patient getPatient() {
+        return patient;
+    }
+
+    public Doctor getDoctor() {
+        return doctor;
+    }
+
+    public boolean isCompleted() {
+        return completed;
+    }
+
+    public void markCompleted() {
+        this.completed = true;
+    }
+
+    public String toString() {
+        return "Appointment ID: " + appointmentId + ", Patient: " + patient.getName() +
+               ", Doctor: " + doctor.getName() + ", Slot: " + slot + ", Completed: " + completed;
+    }
+}
+
+class Consultation {
+    private Appointment appointment;
+    private String diagnosis;
+    private Prescription prescription;
+
+    public Consultation(Appointment appointment, String diagnosis, Prescription prescription) {
+        this.appointment = appointment;
+        this.diagnosis = diagnosis;
+        this.prescription = prescription;
+        appointment.markCompleted();
+    }
+
+    public Appointment getAppointment() {
+        return appointment;
+    }
+
+    public Prescription getPrescription() {
+        return prescription;
+    }
+
+    public String toString() {
+        return "Consultation for " + appointment.getPatient().getName() +
+               " | Diagnosis: " + diagnosis + " | Prescription: " + prescription;
+    }
+}
+
+class Prescription {
+    private List<String> items = new ArrayList<>();
+
+    public void addItem(String item) {
+        items.add(item);
+    }
+
+    public List<String> getItems() {
+        return items;
+    }
+
+    public String toString() {
+        return String.join(", ", items);
+    }
+}
+
+class Invoice {
+    private int invoiceId;
+    private Consultation consultation;
+    private double consultationFee;
+    private double medicineCost;
+    private double tax;
+    private double totalAmount;
+    private boolean paid = false;
+
+    public Invoice(int invoiceId, Consultation consultation, double consultationFee, double medicineCost) {
+        this.invoiceId = invoiceId;
+        this.consultation = consultation;
+        this.consultationFee = consultationFee;
+        this.medicineCost = medicineCost;
+        this.tax = (consultationFee + medicineCost) * 0.05;
+        this.totalAmount = consultationFee + medicineCost + tax;
+    }
+
+    public double getTotalAmount() {
+        return totalAmount;
+    }
+
+    public boolean isPaid() {
+        return paid;
+    }
+
+    public void markPaid() {
+        this.paid = true;
+    }
+
+    public String toString() {
+        return "Invoice ID: " + invoiceId +
+               "\nConsultation Fee: " + consultationFee +
+               "\nMedicine Cost: " + medicineCost +
+               "\nTax: " + tax +
+               "\nTotal: " + totalAmount +
+               "\nPaid: " + paid;
+    }
+}
+class Payment {
+    private int paymentId;
+    private Invoice invoice;
+    private double amountPaid;
+
+    public Payment(int paymentId, Invoice invoice, double amountPaid) {
+        this.paymentId = paymentId;
+        this.invoice = invoice;
+        this.amountPaid = amountPaid;
+        if (amountPaid >= invoice.getTotalAmount()) {
+            invoice.markPaid();
+        }
+    }
+
+    public String toString() {
+        return "Payment ID: " + paymentId +
+               ", Amount Paid: " + amountPaid +
+               ", Invoice Paid: " + invoice.isPaid();
+    }
+}
+
+public class PatientAppointmentSystem {
+    private static Scanner sc = new Scanner(System.in);
+    private static Map<Integer, Patient> patients = new HashMap<>();
+    private static Map<Integer, Doctor> doctors = new HashMap<>();
+    private static List<Appointment> appointments = new ArrayList<>();
+    private static int appointmentCounter = 1, invoiceCounter = 1, paymentCounter = 1;
+
+    public static void main(String[] args) {
+        while (true) {
+            System.out.println("\n===== Patient Appointment & Billing System =====");
+            System.out.println("1. Add Patient");
+            System.out.println("2. Add Doctor");
+            System.out.println("3. Schedule Appointment");
+            System.out.println("4. Record Consultation");
+            System.out.println("5. Generate Invoice");
+            System.out.println("6. Record Payment");
+            System.out.println("7. List Appointments");
+            System.out.println("8. Exit");
+            System.out.print("Enter choice: ");
+            int choice = sc.nextInt();
+            sc.nextLine();
+
+            switch (choice) {
+                case 1 -> addPatient();
+                case 2 -> addDoctor();
+                case 3 -> scheduleAppointment();
+                case 4 -> recordConsultation();
+                case 5 -> generateInvoice();
+                case 6 -> recordPayment();
+                case 7 -> listAppointments();
+                case 8 -> { System.out.println("Exiting..."); return; }
+                default -> System.out.println("Invalid choice!");
+            }
+        }
+    }
+
+    static void addPatient() {
+        System.out.print("Enter Patient ID: ");
+        int id = sc.nextInt(); sc.nextLine();
+        System.out.print("Enter Name: ");
+        String name = sc.nextLine();
+        System.out.print("Enter Age: ");
+        int age = sc.nextInt(); sc.nextLine();
+        System.out.print("Enter Phone: ");
+        String phone = sc.nextLine();
+        patients.put(id, new Patient(id, name, age, phone));
+        System.out.println(" Patient added successfully!");
+    }
+
+    static void addDoctor() {
+        System.out.print("Enter Doctor ID: ");
+        int id = sc.nextInt(); sc.nextLine();
+        System.out.print("Enter Name: ");
+        String name = sc.nextLine();
+        System.out.print("Enter Specialization: ");
+        String spec = sc.nextLine();
+        doctors.put(id, new Doctor(id, name, spec));
+        System.out.println("Doctor added successfully!");
+    }
+
+    static void scheduleAppointment() {
+        System.out.print("Enter Patient ID: ");
+        int pid = sc.nextInt();
+        System.out.print("Enter Doctor ID: ");
+        int did = sc.nextInt(); sc.nextLine();
+
+        Patient p = patients.get(pid);
+        Doctor d = doctors.get(did);
+
+        if (p == null || d == null) {
+            System.out.println(" Invalid Patient or Doctor ID");
+            return;
+        }
+
+        System.out.println("Available Slots: " + d.getAvailableSlots());
+        System.out.print("Enter Slot to Book: ");
+        String slot = sc.nextLine();
+
+        if (d.bookSlot(slot)) {
+            appointments.add(new Appointment(appointmentCounter++, p, d, slot));
+            System.out.println("Appointment scheduled successfully!");
+        } else {
+            System.out.println(" Slot not available!");
+        }
+    }
+
+    static void recordConsultation() {
+        System.out.print("Enter Appointment ID: ");
+        int id = sc.nextInt(); sc.nextLine();
+        Appointment app = appointments.stream().filter(a -> a.getAppointmentId() == id).findFirst().orElse(null);
+
+        if (app == null) {
+            System.out.println(" Appointment not found!");
+            return;
+        }
+
+        if (app.isCompleted()) {
+            System.out.println("⚠ Consultation already recorded!");
+            return;
+        }
+
+        System.out.print("Enter Diagnosis: ");
+        String diagnosis = sc.nextLine();
+        Prescription pres = new Prescription();
+
+        System.out.print("Enter number of medicines: ");
+        int n = sc.nextInt(); sc.nextLine();
+        for (int i = 0; i < n; i++) {
+            System.out.print("Enter medicine " + (i+1) + ": ");
+            pres.addItem(sc.nextLine());
+        }
+
+        Consultation consult = new Consultation(app, diagnosis, pres);
+        System.out.println("Consultation Recorded:\n" + consult);
+    }
+
+    static void generateInvoice() {
+        System.out.print("Enter Appointment ID: ");
+        int id = sc.nextInt();
+        Appointment app = appointments.stream().filter(a -> a.getAppointmentId() == id).findFirst().orElse(null);
+
+        if (app == null || !app.isCompleted()) {
+            System.out.println("Consultation not completed for this appointment!");
+            return;
+        }
+
+        System.out.print("Enter Consultation Fee: ");
+        double fee = sc.nextDouble();
+        System.out.print("Enter Medicine Cost: ");
+        double med = sc.nextDouble();
+
+        Invoice inv = new Invoice(invoiceCounter++, new Consultation(app, "Follow-up", new Prescription()), fee, med);
+        System.out.println("Invoice Generated:\n" + inv);
+    }
+
+    static void recordPayment() {
+        System.out.print("Enter Invoice Total Amount: ");
+        double amt = sc.nextDouble();
+        Invoice inv = new Invoice(invoiceCounter++, new Consultation(new Appointment(0,null,null,""), "", new Prescription()), amt/2, amt/2);
+        Payment pay = new Payment(paymentCounter++, inv, amt);
+        System.out.println(" Payment Recorded:\n" + pay);
+    }
+
+    static void listAppointments() {
+        if (appointments.isEmpty()) {
+            System.out.println("No appointments found!");
+        } else {
+            appointments.forEach(System.out::println);
+        }
+    }
+}
